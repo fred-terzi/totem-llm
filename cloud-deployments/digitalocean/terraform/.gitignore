@@ -1,0 +1,10 @@
+# Secrets - never commit
+.env
+*.tfvars
+!*.tfvars.example
+
+# Terraform state (keep state in DO or S3, not local)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

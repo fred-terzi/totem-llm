@@ -1,0 +1,11 @@
+# Secrets
+.env
+*.tfvars
+!*.tfvars.example
+
+# Terraform local state + provider binaries
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
