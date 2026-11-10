@@ -4,6 +4,21 @@
 
 Totem LLM, a self-hosted AI chat app. Fork of [AnythingLLM](https://github.com/Mintplex-Labs/anything-llm). Three independent Node.js services (+ React frontend) managed by a thin CLI wrapper in `lib/` → packaged as npm module `totem-llm`.
 
+## Related Repos & Where Things Run (cross-repo context)
+
+This repo is the **LLM core**. The wider Totem system spans three repos and two hosts:
+
+| What | Repo | Runs on | URL |
+|---|---|---|---|
+| **LLM core + beta app** (this repo) | `totem-llm` | Home (dev) + `totem-beta` container | `beta.totemai.xyz` |
+| **Media / Journal site** (WordPress + `totemai-ai` mu-plugin) | `totemai-media` | 🏠 home = dev; ☁️ **DO Droplet = production** | `totemai.xyz` |
+| **Marketing site** (archived) | `totemai-website` | — | (redirect map lives there) |
+
+- **Production media site is on a DigitalOcean Droplet** (`161.35.21.250`, fra1), NOT on the home box. Home WordPress is dev-only. See `totemai-media/AGENTS.md` for access + deploy, and `cloud-deployments/MIGRATION_PLAN.md` (STATUS: media site LIVE) + `cloud-deployments/digitalocean/totem-stack/` (Terraform) for the infra.
+- **The `totemai-ai` mu-plugin is in `totemai-media`, not here** — but it calls back into a Totem LLM instance via `AI_PIPELINE_BASE_URL` (default `http://localhost:8080`). That co-location assumption holds on home; on the Droplet the LLM instance is still on home, so the prod AI-draft path is a **known open item** (see `totemai-media/AGENTS.md` §6).
+- **Cloud infrastructure (Droplet, backups, future scale-up):** `cloud-deployments/` in this repo. Provider = DigitalOcean, region = fra1.
+
+
 ## Service Topology
 
 ```

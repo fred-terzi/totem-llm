@@ -1,6 +1,6 @@
 # Cloud Migration Plan — Totem Beta + Media Stack
 
-Status: **v1 — decisions locked** — 2026-11-10
+Status: **Media site LIVE on DO Droplet** (2026-11-10) — `totemai.xyz` is production on `161.35.21.250` (fra1). Beta (`beta.totemai.xyz`) still on home (not yet migrated). See below for the original plan + decisions.
 
 Locked decisions (Fred, 2026-11-10):
 - **Provider:** DigitalOcean
