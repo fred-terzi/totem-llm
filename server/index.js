@@ -101,20 +101,26 @@ if (
 // NOTE: /api/embed/* routes are intentionally public cross-origin widgets and
 // enforce their own per-config domain allowlists (see canRespond middleware),
 // so they keep the old reflect-any-origin behavior.
+const normalizeOrigin = (o) => (o || "").trim().replace(/\/+$/, "");
 const CORS_ORIGINS = (process.env.CORS_ORIGIN || "")
   .split(",")
-  .map((s) => s.trim())
+  .map((s) => normalizeOrigin(s))
   .filter(Boolean);
+// In development the API is only ever exposed on the local machine / LAN, so
+// we skip the CORS_ORIGIN allowlist and allow any origin. This lets you
+// connect over the LAN (a different host/port) without listing each origin.
+// Production is unaffected and still enforces the allowlist above.
+const IS_DEV = process.env.NODE_ENV === "development";
 
 app.use(function corsHandler(req, res, next) {
   const isEmbedRoute = req.path.startsWith("/api/embed/");
   cors({
-    origin: isEmbedRoute
+    origin: isEmbedRoute || IS_DEV
       ? true
       : (origin, callback) => {
           // Allow same-origin / non-browser clients (no Origin header).
           if (!origin) return callback(null, true);
-          if (CORS_ORIGINS.includes(origin)) return callback(null, true);
+          if (CORS_ORIGINS.includes(normalizeOrigin(origin))) return callback(null, true);
           return callback(
             new Error(`CORS: origin ${origin} not allowed`),
             false

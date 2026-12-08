@@ -27,10 +27,10 @@ function makeRes() {
 }
 
 // Mirrors server/index.js — keep in sync (extracted here for testability).
-function makeCorsHandler(corsOrigins, path = "/api/ping") {
+function makeCorsHandler(corsOrigins, path = "/api/ping", isDev = false) {
   const isEmbedRoute = path.startsWith("/api/embed/");
   const config = {
-    origin: isEmbedRoute
+    origin: isEmbedRoute || isDev
       ? true
       : (origin, callback) => {
           if (!origin) return callback(null, true);
@@ -101,6 +101,25 @@ describe("CORS origin allowlist (server/index.js)", () => {
           expect(err).toBeUndefined();
           expect(res.headers["Access-Control-Allow-Origin"]).toBe(
             "https://app.totem.xyz"
+          );
+          done();
+        }
+      );
+    });
+  });
+
+  describe("development mode allows any origin (local/LAN only)", () => {
+    const handler = makeCorsHandler([], "/api/ping", true);
+
+    it("reflects any origin when running in development", (done) => {
+      const res = makeRes();
+      handler(
+        { headers: { origin: "http://192.168.1.50:13000" }, method: "GET" },
+        res,
+        (err) => {
+          expect(err).toBeUndefined();
+          expect(res.headers["Access-Control-Allow-Origin"]).toBe(
+            "http://192.168.1.50:13000"
           );
           done();
         }
