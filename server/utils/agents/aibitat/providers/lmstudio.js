@@ -53,9 +53,28 @@ class LMStudioProvider extends InheritMultiple([Provider, UnTooled]) {
    */
   async supportsNativeToolCalling() {
     if (this._supportsToolCalling !== null) return this._supportsToolCalling;
+    // LM Studio infers trained_for_tool_use from GGUF metadata and frequently
+    // under-reports it for recent tool-capable builds (the model may call tools
+    // perfectly well, yet the flag says false). Allow a manual override that
+    // bypasses the metadata check: LMSTUDIO_FORCE_TOOLS=1 (or "true").
+    const force = (process.env.LMSTUDIO_FORCE_TOOLS || "").trim().toLowerCase();
+    if (force === "1" || force === "true") {
+      this._supportsToolCalling = true;
+      this.providerLog("supportsNativeToolCalling forced true via LMSTUDIO_FORCE_TOOLS.");
+      return true;
+    }
     const lmstudio = new LMStudioLLM(null, this.model);
     const capabilities = await lmstudio.getModelCapabilities();
     this._supportsToolCalling = capabilities.tools === true;
+    if (!this._supportsToolCalling) {
+      // Make the silent degradation loud: without this, the request just
+      // quietly takes the prompt-based (UnTooled) path.
+      console.warn(
+        `LMStudioProvider: model "${this.model}" reports no native tool support ` +
+          `(trained_for_tool_use=${JSON.stringify(capabilities.tools)}); falling back to prompt-based (UnTooled) tool calls. ` +
+          `If the model does support tool calling, set LMSTUDIO_FORCE_TOOLS=1.`
+      );
+    }
     return this._supportsToolCalling;
   }
 
