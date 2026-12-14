@@ -203,7 +203,7 @@
       "documentationLink": false,
       "multiUser": true,
       "browserExtension": false,
-      "chatEmbed": false,
+      "chatEmbed": true,
       "scheduledJobs": true,
       "developerApi": false,
       "mobile": false,
