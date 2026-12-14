@@ -28,6 +28,12 @@ export default defineConfig({
     allowedHosts: true,
     port: process.env.FRONTEND_PORT || 3000,
     host: "0.0.0.0",
+    // Vite's dev server answers OPTIONS preflights itself with a localhost-only
+    // origin default (defaultAllowedOrigins), which blocks the chat widget's
+    // session-clearing DELETE from non-localhost origins (totemai.xyz). Reflect
+    // any origin at the dev layer; the Express server (which proxies /api) enforces
+    // the real CORS/allowlist policy per route.
+    cors: true,
     proxy: {
       "/api": {
         target: `http://localhost:${process.env.SERVER_PORT || 8686}`,
