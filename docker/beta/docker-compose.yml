@@ -85,7 +85,14 @@ services:
       # named tunnel (run.sh) or an external proxy. This also guarantees
       # the beta can never fight the media stacks for published ports on
       # a shared host.
-      - "127.0.0.1:${HOST_FRONTEND_PORT:-31300}:13000"
+      #
+      # The 13000 mapping exists ONLY on the Droplet (beta.totemai.xyz):
+      # the tunnel ingress rule points at http://localhost:13000, so the
+      # host must serve that port. Set TUNNEL_HOST_PORT=13000 in the
+      # droplet .env to publish it on loopback; unset (home box) = the
+      # mapping is omitted entirely. The ":${VAR:-}" short-form yields
+      # an empty host-IP field when unset, which compose accepts.
+      - "${TUNNEL_HOST_PORT:-}:${HOST_FRONTEND_PORT:-31300}:13000"
       - "127.0.0.1:${HOST_SERVER_PORT:-32686}:28686"
       - "127.0.0.1:${HOST_COLLECTOR_PORT:-32888}:28888"
     volumes:
