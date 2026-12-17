@@ -88,27 +88,32 @@ services:
       #
       # The 13000 mapping exists ONLY on the Droplet (beta.totemai.xyz):
       # the tunnel ingress rule points at http://localhost:13000, so the
-      # host must serve that port. Set TUNNEL_HOST_PORT=13000 in the
-      # droplet .env to publish it; leave it empty/unset on the home box
-      # and the mapping is omitted. NOTE: compose's short-form parser
-      # rejects a literal empty host field ("invalid IP address"), so the
-      # "empty" case must be expressed as an empty STRING in the env file
-      # (TUNNEL_HOST_PORT=), not by omitting the variable — with the var
-      # unset, ":${VAR:-}" interpolates to ":31300" which compose reads
-      # as host=31300 (invalid IP). Verified both ways with `config`.
+      # host must serve that port. Set TUNNEL_HOST_PORT=127.0.0.1 in the
+      # droplet .env to publish it on loopback; leave it empty/unset on
+      # the home box and the mapping is omitted. NOTE: compose's
+      # short-form parser rejects a literal empty host field ("invalid IP
+      # address"), so the "empty" case must be expressed as an empty
+      # STRING in the env file (TUNNEL_HOST_PORT=), not by omitting the
+      # variable — with the var unset, ":${VAR:-}" interpolates to
+      # ":31300" which compose reads as host=31300 (invalid IP). The
+      # value is a HOST IP, not a port: use 127.0.0.1 (loopback) or an
+      # empty string (any interface). Verified both ways with `config`.
       #
-      # The ":${VAR:-}" form is deliberate: it yields "13000:31300" when
-      # TUNNEL_HOST_PORT=13000 (host binding = any interface, which on
-      # the Droplet is fine because the DO firewall blocks non-SSH ingress
-      # and Cloudflare is the only public path) and is omitted when the
-      # var is an empty string. Do NOT "fix" the empty case by writing
+      # The ":${VAR:-}" form is deliberate: it yields "127.0.0.1:31300"
+      # when TUNNEL_HOST_PORT=127.0.0.1 and is omitted when the var is an
+      # empty string. Do NOT "fix" the empty case by writing
       # TUNNEL_HOST_PORT=0.0.0.0 — that publishes on all interfaces too,
       # same as empty, but looks intentional and invites drift.
       #
       # Compose v5 parses "${A:-}:${B:-31300}:13000" as host:container
       # when A is an empty string, and rejects it when A is unset — hence
       # the TUNNEL_HOST_PORT= line in the home .env (gitignored) is
-      # load-bearing, not cosmetic.
+      # load-bearing, not cosmetic. On the DROPLET the same line reads
+      # TUNNEL_HOST_PORT=127.0.0.1, which yields host_ip=127.0.0.1 +
+      # published=31300 — NOT 13000. The droplet .env must therefore
+      # ALSO set HOST_FRONTEND_PORT=13000 (or the ingress rule re-pointed
+      # at :31300) for the tunnel to reach the frontend. Verified with
+      # `docker compose config` on both boxes 2026-12-17.
       - "${TUNNEL_HOST_PORT:-}:${HOST_FRONTEND_PORT:-31300}:13000"
       - "127.0.0.1:${HOST_SERVER_PORT:-32686}:28686"
       - "127.0.0.1:${HOST_COLLECTOR_PORT:-32888}:28888"
