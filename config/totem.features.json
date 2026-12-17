@@ -97,7 +97,15 @@
     "npm": {
       "communityHub": false,
       "modelRouter": false,
-      "llmProviders": ["ollama", "openrouter", "lmstudio", "generic-openai", "anthropic", "openai", "venice"],
+      "llmProviders": [
+        "ollama",
+        "openrouter",
+        "lmstudio",
+        "generic-openai",
+        "anthropic",
+        "openai",
+        "venice"
+      ],
       "brandingWhitelabel": false,
       "filesystemAgent": true,
       "documentationLink": false,
@@ -122,7 +130,15 @@
     "L1": {
       "communityHub": false,
       "modelRouter": true,
-      "llmProviders": ["ollama", "openrouter", "lmstudio", "generic-openai", "anthropic", "openai", "venice"],
+      "llmProviders": [
+        "ollama",
+        "openrouter",
+        "lmstudio",
+        "generic-openai",
+        "anthropic",
+        "openai",
+        "venice"
+      ],
       "brandingWhitelabel": false,
       "filesystemAgent": true,
       "documentationLink": false,
@@ -147,7 +163,15 @@
     "L2": {
       "communityHub": false,
       "modelRouter": true,
-      "llmProviders": ["ollama", "openrouter", "lmstudio", "generic-openai", "anthropic", "openai", "venice"],
+      "llmProviders": [
+        "ollama",
+        "openrouter",
+        "lmstudio",
+        "generic-openai",
+        "anthropic",
+        "openai",
+        "venice"
+      ],
       "brandingWhitelabel": true,
       "filesystemAgent": true,
       "documentationLink": true,
@@ -172,7 +196,11 @@
     "hosted": {
       "communityHub": false,
       "modelRouter": false,
-      "llmProviders": ["ollama", "venice", "openrouter"],
+      "llmProviders": [
+        "ollama",
+        "venice",
+        "openrouter"
+      ],
       "brandingWhitelabel": false,
       "filesystemAgent": false,
       "documentationLink": false,
@@ -197,7 +225,11 @@
     "beta": {
       "communityHub": false,
       "modelRouter": false,
-      "llmProviders": ["ollama", "venice", "openrouter"],
+      "llmProviders": [
+        "ollama",
+        "venice",
+        "openrouter"
+      ],
       "brandingWhitelabel": false,
       "filesystemAgent": true,
       "documentationLink": false,
@@ -205,7 +237,7 @@
       "browserExtension": false,
       "chatEmbed": true,
       "scheduledJobs": true,
-      "developerApi": false,
+      "developerApi": true,
       "mobile": false,
       "agentMode": true,
       "memories": true,
@@ -222,7 +254,15 @@
     "source": {
       "communityHub": true,
       "modelRouter": true,
-      "llmProviders": ["ollama", "openrouter", "lmstudio", "generic-openai", "anthropic", "openai", "venice"],
+      "llmProviders": [
+        "ollama",
+        "openrouter",
+        "lmstudio",
+        "generic-openai",
+        "anthropic",
+        "openai",
+        "venice"
+      ],
       "brandingWhitelabel": true,
       "filesystemAgent": true,
       "documentationLink": true,
