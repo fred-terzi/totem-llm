@@ -64,6 +64,13 @@ services:
       dockerfile: docker/beta/Dockerfile
     container_name: totem-beta
     restart: unless-stopped
+    # Hard memory cap. The beta runs on the 2 vCPU / 4 GB Droplet
+    # alongside the media stacks (MariaDB must never be OOM-killed —
+    # see oom_priority in the media compose file). Measured steady-state
+    # usage here is ~520 MB; the cap is set at 1800m to absorb document-
+    # parsing bursts, with the 4 GB host swapfile as the burst buffer.
+    # Tune only after watching a week of real load (see UPGRADING.md).
+    mem_limit: ${BETA_MEM_LIMIT:-1800m}
     ports:
       # Host ports are configurable so you can run alongside a local dev
       # instance (which occupies 13000, 28686, 28888).
@@ -72,9 +79,15 @@ services:
       #   32686:28686  — Express API (direct debugging)
       #   32888:28888  — Collector (internal; debugging)
       # Override with: HOST_FRONTEND_PORT=... docker compose up
-      - "${HOST_FRONTEND_PORT:-31300}:13000"
-      - "${HOST_SERVER_PORT:-32686}:28686"
-      - "${HOST_COLLECTOR_PORT:-32888}:28888"
+      #
+      # Published on loopback ONLY: nothing outside the host should reach
+      # these ports directly — public traffic enters via the Cloudflare
+      # named tunnel (run.sh) or an external proxy. This also guarantees
+      # the beta can never fight the media stacks for published ports on
+      # a shared host.
+      - "127.0.0.1:${HOST_FRONTEND_PORT:-31300}:13000"
+      - "127.0.0.1:${HOST_SERVER_PORT:-32686}:28686"
+      - "127.0.0.1:${HOST_COLLECTOR_PORT:-32888}:28888"
     volumes:
       # /app holds the git clone + node_modules. Persisting it means
       # `docker compose up` on a subsequent run only does a `git pull`
