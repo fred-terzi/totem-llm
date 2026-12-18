@@ -3,6 +3,22 @@
 How to update the running beta (https://beta.totemai.xyz) to new `dev-totem`
 commits **without losing user data**. Written for humans and agents.
 
+> **⚠️ Where the beta runs (since 2026-12-17):** the live `totem-beta`
+> container is on the **DigitalOcean Droplet** (`161.35.21.250`, fra1) at
+> `/opt/totem-beta/`, not on the home box. The home box keeps a **stopped**
+> copy whose volumes hold the pre-migration data (19 users) as rollback.
+> **One cloudflared runner per tunnel token, ever** — before starting the home
+> container, stop the Droplet's (`ssh root@161.35.21.250 'docker stop
+> totem-beta'`), and vice versa. Full cutover record: 
+> `cloud-deployments/MIGRATION_PLAN.md` §8; the deferred home→Droplet 
+> user-data import is §8a.
+>
+> **Droplet-local divergence:** the Droplet's `/opt/totem-beta/
+> docker-compose.yml` has `context: /opt/totem-beta/repo` (a shallow `dev-totem`
+> clone feeding the build). The repo's `context: ../..` resolves to `/docker`
+> on the Droplet and the build dies there. Never re-scp the repo compose over
+> the Droplet's without re-patching that line.
+
 ## How the container works (30-second version)
 
 The image is nearly empty: it only ships system deps + `cloudflared` + the
@@ -31,8 +47,8 @@ reinstalls, and applies Prisma migrations automatically.
 
 ## Standard upgrade procedure
 
-Run from the repo root (`/home/fred-terzi/totem-llm/totemllm-fs/totem-llm`)
-on the host.
+Run on the **Droplet** (`ssh root@161.35.21.250`, stack at `/opt/totem-beta/`).
+The home-box copy is a stopped rollback, not the live site.
 
 ### 1. Back up the database (always)
 
@@ -132,6 +148,18 @@ new image, so this replaces step 2.
   only touches tracked files) but do NOT persist if the `totem-beta-work`
   volume is ever recreated. Treat `/app/repo` as disposable; treat
   `/app/totem-storage` as sacred.
-- **Port mapping**: host 31300 → container 13000 (Vite, the public entry).
-  If the site is down but the container is healthy, check the tunnel log:
-  `docker exec totem-beta cat /tmp/cloudflared.log`.
+- **Port mapping**: on the Droplet, host **13000** → container 13000 (Vite, the
+  public entry — the tunnel ingress rule points at `http://localhost:13000`;
+  `TUNNEL_HOST_PORT=127.0.0.1` + `HOST_FRONTEND_PORT=13000` in the Droplet's
+  `.env`). On the home box the frontend publishes on 31300 instead (the
+  `TUNNEL_HOST_PORT` short-form is a host **IP**, not a port — compose v5
+  rejects a bare port there). If the site is down but the container is healthy,
+  check the tunnel log: `docker exec totem-beta cat /tmp/cloudflared.log`.
+- **Cold start on the 2 vCPU Droplet takes ~14 minutes** (full dep install on
+  first boot). The compose healthcheck `start_period` (240 s) is far too short
+  for that — a transient `unhealthy` on first boot is expected and self-heals.
+  Don't "fix" it by loosening the healthcheck; just don't panic.
+- **Memory cap is real**: `mem_limit: ${BETA_MEM_LIMIT:-1800m}`. The beta peaked
+  at ~1.65 GiB during a cold install burst on the Droplet. If `docker inspect
+  totem-beta` shows `OOMKilled` repeatedly, that's the signal to resize the
+  Droplet (4 GB → 8 GB), not to raise the cap into host swap thrash.

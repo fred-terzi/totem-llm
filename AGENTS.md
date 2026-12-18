@@ -10,12 +10,13 @@ This repo is the **LLM core**. The wider Totem system spans three repos and two 
 
 | What | Repo | Runs on | URL |
 |---|---|---|---|
-| **LLM core + beta app** (this repo) | `totem-llm` | Home (dev) + `totem-beta` container | `beta.totemai.xyz` |
+| **LLM core + beta app** (this repo) | `totem-llm` | Home (dev) + ☁️ **DO Droplet = `totem-beta` container** | `beta.totemai.xyz` |
 | **Media / Journal site** (WordPress + `totemai-ai` mu-plugin) | `totemai-media` | 🏠 home = dev; ☁️ **DO Droplet = production** | `totemai.xyz` |
 | **Marketing site** (archived) | `totemai-website` | — | (redirect map lives there) |
 
 - **Production media site is on a DigitalOcean Droplet** (`161.35.21.250`, fra1), NOT on the home box. Home WordPress is dev-only. See `totemai-media/AGENTS.md` for access + deploy, and `cloud-deployments/MIGRATION_PLAN.md` (STATUS: media site LIVE) + `cloud-deployments/digitalocean/totem-stack/` (Terraform) for the infra.
-- **The `totemai-ai` mu-plugin is in `totemai-media`, not here** — but it calls back into a Totem LLM instance via `AI_PIPELINE_BASE_URL` (default `http://localhost:8080`). That co-location assumption holds on home; on the Droplet the LLM instance is still on home, so the prod AI-draft path is a **known open item** (see `totemai-media/AGENTS.md` §6).
+- **The beta app (`beta.totemai.xyz`) moved to that same Droplet on 2026-12-17** — `/opt/totem-beta/` on `161.35.21.250`, one `totem-beta` container + one cloudflared runner per tunnel token. The home box keeps a **stopped** `totem-beta` container whose volumes hold the pre-migration data (19 users) as rollback. The migration record + the deferred user-data import live in `cloud-deployments/MIGRATION_PLAN.md` §8/§8a. Do not run the home and droplet beta runners against the same tunnel token simultaneously.
+- **The `totemai-ai` mu-plugin is in `totemai-media`, not here** — but it calls back into a Totem LLM instance via `AI_PIPELINE_BASE_URL` (default `http://localhost:8080`). That co-location assumption holds on home; on the Droplet the media LLM instance (`media-totem.totemai.xyz`) is still the home-box dev stack, so the prod AI-draft path is a **known open item** (see `totemai-media/AGENTS.md` §6).
 - **Cloud infrastructure (Droplet, backups, future scale-up):** `cloud-deployments/` in this repo. Provider = DigitalOcean, region = fra1.
 
 

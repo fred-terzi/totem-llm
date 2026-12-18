@@ -1,6 +1,6 @@
 # Cloud Migration Plan — Totem Beta + Media Stack
 
-Status: **Media site LIVE on DO Droplet** (2026-11-10) — `totemai.xyz` is production on `161.35.21.250` (fra1). Beta (`beta.totemai.xyz`) still on home (not yet migrated). See below for the original plan + decisions.
+Status: **Media site LIVE on DO Droplet** (2026-11-10) — `totemai.xyz` is production on `161.35.21.250` (fra1). **Beta (`beta.totemai.xyz`) LIVE on the same Droplet** (2026-12-17) — `/opt/totem-beta/`, served by the `totem-beta` container with its own named-tunnel runner. See §8 for the beta cutover record + follow-ups.
 
 Locked decisions (Fred, 2026-11-10):
 - **Provider:** DigitalOcean
@@ -17,7 +17,7 @@ to cloud infrastructure. Start small in cost, scale up as we grow.
 
 | # | Service | Container | Public URL(s) | State | Inference |
 |---|---|---|---|---|---|
-| 1 | Totem LLM **beta** (`dev-totem`) | `totem-beta` | `beta.totemai.xyz` (CF named tunnel `f2d1f1e1-…`) | `totem-beta_totem-beta-data` → `/app/totem-storage` (user DB, docs, vector cache) | Remote: OpenRouter (free tier), Venice, Base RPC |
+| 1 | Totem LLM **beta** (`dev-totem`) | `totem-beta` | `beta.totemai.xyz` (CF named tunnel `f2d1f1e1-…`) | **Migrated to Droplet 2026-12-17** — fresh volumes on the droplet (see §8); home's `totem-beta_totem-beta-data` volume holds the last home-side data (19 users) as rollback | Remote: OpenRouter (free tier), Venice, Base RPC |
 | 2 | Totem LLM **media** instance | `totem-media` | internal (feeds WP AI-draft pipeline) | `totem-media_totem-media-data` | Remote: OpenRouter, Venice |
 | 3 | **WordPress** media platform | `totemai-media-wordpress-1` | `media-dev.totemai.xyz` (dev only — not a production URL yet) | MariaDB `db_data` + `wp_data` volumes (uploads: **16K** — tiny) | None (REST/MCP endpoints called by #2) |
 | 4 | Cloudflare tunnel | `totemai-cloudflared` | — | stateless | — |
@@ -167,6 +167,62 @@ already gives us the cache layer for static assets).
       back at the home-box IP (tunnels can target any host), or re-run
       `docker compose up` at home — the home containers are untouched
       through all of this, so rollback is one command.
+
+## 8. Beta cutover record (2026-12-17) — DONE, with one open follow-up
+
+**What happened:** the `totem-beta` container was moved from the home box to
+the existing media Droplet (`161.35.21.250`, fra1) to get a memory cap and a
+real backup pipeline. Sequence executed:
+
+1. Compose hardening pushed to `origin/dev-totem` (`d3921e9a1`…`6b456cd7e`):
+   loopback-only port publishes, `mem_limit: ${BETA_MEM_LIMIT:-1800m}`,
+   conditional `TUNNEL_HOST_PORT` mapping (host-IP field, not a port —
+   compose v5 rejects a bare port there).
+2. Home DB backed up inside the data volume (`totem-llm.db.bak-migration-*`).
+3. Home `totem-beta` stopped → **one runner per tunnel token preserved**.
+4. Droplet: `/opt/totem-beta/` = compose + `.env` (tunnel token, WC project
+   id, OpenRouter key, `CORS_ORIGIN=https://beta.totemai.xyz`,
+   `TUNNEL_HOST_PORT=127.0.0.1`, `HOST_FRONTEND_PORT=13000`) + a shallow
+   `dev-totem` clone at `/opt/totem-beta/repo` feeding the build context.
+5. `docker compose up -d --build` → image built, deps installed (~14 min cold
+   start on 2 vCPU — the 240 s healthcheck start period is too short for a
+   cold clone; it self-heals, don't panic at a transient `unhealthy`).
+6. Verified: `https://beta.totemai.xyz` → 200, `/api/ping` → `{"online":true}`,
+   tunnel registered (fra15/fra03 edges), container healthy, beta peaked
+   1.65 GiB / 1.76 GiB cap during install burst, settled ~1.0 GiB; MariaDB
+   untouched (212 MB).
+
+**Droplet-local divergence (do not "fix" by re-scp):** the droplet's compose
+has `context: /opt/totem-beta/repo` (the repo's `context: ../..` resolves to
+`/docker` on the droplet and the build dies). Re-scp-ing the repo compose over
+it re-breaks the build until the context is re-patched.
+
+### 8a. OPEN — beta user-data migration (home → droplet): NOT DONE
+
+The droplet booted **fresh volumes**: 0 users / 0 workspaces / 0 chats (the
+380 KB seeded DB at `/app/repo/server/storage/totem-llm.db`). Home's stopped
+container still holds the real data in `totem-beta_totem-beta-data`
+(**19 users, 22 workspaces, 106 threads, 496 chats, 456 credit transactions,
+169 MB of per-user sandboxes**, plus `.env` secrets + `comkey/`).
+
+**Decision (Fred, 2026-12-17): beta data is not promised to last forever —
+this is a LATER step, not part of the cutover.** When it is done:
+
+- [ ] Stop the droplet `totem-beta` (second brief downtime window).
+- [ ] Export home volumes: `totem-beta_totem-beta-data` (~502 MB — DB, secrets,
+      comkey, user sandboxes); optionally `totem-beta_totem-beta-work` (3.5 GB —
+      skip and let the droplet reinstall deps on next start, ~14 min).
+- [ ] scp → extract into the droplet's matching volumes.
+- [ ] **Verify the effective `DATABASE_URL` inside the running container before
+      placing the DB** — home's DB lives at `/app/totem-storage/totem-llm.db`
+      but the droplet's fresh one landed at `/app/repo/server/storage/…`
+      (`file:../storage/…` resolves relative to the server cwd; don't assume).
+- [ ] Restart, verify counts match home (19/22/106/496) and a wallet login hits
+      an EXISTING user (no new welcome-bonus ledger row).
+- [ ] Migrating home's `.env` + `comkey/` keeps existing JWT sessions valid;
+      leaving them fresh invalidates logged-in sessions.
+- [ ] Rollback stays one command: stop the droplet runner, `docker start
+      totem-beta` on home — never both runners on one token simultaneously.
 
 ### Phase 4 — Decommission home as *host* (Week 1+)
 - [ ] Keep the home box as the **development environment** (it already is —
